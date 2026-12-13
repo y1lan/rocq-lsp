@@ -301,11 +301,14 @@ pub fn render_markdown_for_terminal(markdown: &str) -> String {
                 let _ = writeln!(out, "{line}");
             }
         } else if let Some(h1) = line.strip_prefix("# ") {
-            let _ = writeln!(out, "{BOLD_CYAN}{h1}{RESET}");
+            let clean = h1.replace('`', "");
+            let _ = writeln!(out, "{BOLD_CYAN}{clean}{RESET}");
         } else if let Some(h2) = line.strip_prefix("## ") {
-            let _ = writeln!(out, "{BOLD_YELLOW}{h2}{RESET}");
+            let clean = h2.replace('`', "");
+            let _ = writeln!(out, "{BOLD_YELLOW}{clean}{RESET}");
         } else if let Some(h3) = line.strip_prefix("### ") {
-            let _ = writeln!(out, "{BOLD}{h3}{RESET}");
+            let clean = h3.replace('`', "");
+            let _ = writeln!(out, "{BOLD}{clean}{RESET}");
         } else if let Some(quoted) = line.strip_prefix("> ") {
             if quoted.contains("**Error**") {
                 let _ = writeln!(out, "{BOLD_RED}Error:{RESET}");

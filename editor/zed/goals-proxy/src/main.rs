@@ -460,6 +460,15 @@ fn handle_server_message<W: Write>(
     state: &Arc<Mutex<ProxyState>>,
     client_writer: &Arc<Mutex<W>>,
 ) -> io::Result<()> {
+    // Drop coq-lsp custom notifications (`$/coq/*`) that Zed does not handle so Zed.log stays clean.
+    if msg
+        .get("method")
+        .and_then(Value::as_str)
+        .is_some_and(|m| m.starts_with("$/coq/"))
+    {
+        return Ok(());
+    }
+
     // Check if this is an internal `proof/goals` response.
     if let Some(id_num) = msg.get("id").and_then(Value::as_i64) {
         let mut st = state.lock().unwrap();
