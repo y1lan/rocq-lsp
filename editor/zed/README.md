@@ -23,7 +23,7 @@ A [Zed](https://zed.dev/) editor extension providing [Rocq](https://rocq-prover.
   - Workspace folder / `_RocqProject` / `_CoqProject` support
 
 - **Interactive Proof Goals Split View (`rocq-lsp-zed-proxy`)**:
-  - Optional companion LSP proxy in [`./goals-proxy`](./goals-proxy) that tracks cursor movement via standard LSP requests (`textDocument/codeAction`, `textDocument/documentHighlight`, `textDocument/hover`, `textDocument/didChange`), queries `coq-lsp`'s `proof/goals`, and writes live Markdown to `.rocq-goals.md` for Zed's built-in **Markdown Preview to the side** split pane.
+  - Optional companion LSP proxy in [`./goals-proxy`](./goals-proxy) that tracks cursor movement via standard LSP requests (`textDocument/codeAction`, `textDocument/documentHighlight`, `textDocument/hover`, `textDocument/didChange`), queries `coq-lsp`'s `proof/goals`, and writes live Markdown to Zed's cache directory (`~/.cache/zed/rocq-goals/<workspace>-<hash>.md`, keeping your project tree clean) for Zed's terminal panel (`rocq-lsp-zed-proxy watch`) or built-in **Markdown Preview to the side**.
 
 > **Note:** Without `rocq-lsp-zed-proxy`, Zed's extension API only supports standard LSP capabilities, so this extension defaults to continuous checking (`check_only_on_request = false`) and enables `show_notices_as_diagnostics = true`.
 
@@ -55,24 +55,26 @@ Install the companion proxy binary into your `PATH`:
 cargo install --path editor/zed/goals-proxy
 ```
 
-The Zed extension automatically detects `rocq-lsp-zed-proxy` on `PATH` and wraps `coq-lsp` transparently (no `settings.json` changes needed). When you open a `.v` file, the proxy creates `.rocq-goals.md` in your workspace root and updates it live as your cursor moves.
+The Zed extension automatically detects `rocq-lsp-zed-proxy` on `PATH` and wraps `coq-lsp` transparently (no `settings.json` changes needed). When you open a `.v` file, the proxy writes live goals to `~/.cache/zed/rocq-goals/<workspace>-<hash>.md` (never polluting your repository) and updates it as your cursor moves.
 
 #### Option A: One-Key Live Terminal Goals Panel (`Alt+Enter`, recommended)
 
-Add a global task to `~/.config/zed/tasks.json`:
+Add a task to `~/.config/zed/tasks.json` (or project `.zed/tasks.json` for SSH remote):
 
 ```json
 [
   {
     "label": "Rocq Goals",
     "command": "rocq-lsp-zed-proxy",
-    "args": ["watch", ".rocq-goals.md"],
+    "args": ["watch"],
     "cwd": "$ZED_WORKTREE_ROOT",
     "use_new_terminal": false,
     "allow_concurrent_runs": false,
     "reveal": "no_focus",
     "reveal_target": "dock",
-    "hide": "never"
+    "hide": "never",
+    "show_summary": false,
+    "show_command": false
   }
 ]
 ```
@@ -94,10 +96,10 @@ Press **`Alt+Enter`** in any `.v` file to open the colorized live Goals panel wi
 
 #### Option B: Built-in Markdown Preview Split View
 
-1. Open `.rocq-goals.md` in Zed and press **`Ctrl+K V`** (`markdown: open preview to the side`).
-2. Close the raw `.rocq-goals.md` tab if you only want the rendered split pane next to your `.v` buffer.
+1. Open `~/.cache/zed/rocq-goals/<workspace>-<hash>.md` in Zed and press **`Ctrl+K V`** (`markdown: open preview to the side`).
+2. Close the raw `.md` tab if you only want the rendered split pane next to your `.v` buffer.
 
-> **Tip:** Add `.rocq-goals.md` to your project's `.gitignore` (or global gitignore) so it isn't committed. You can also customize the output path via `ROCQ_LSP_GOALS_FILE` or `--goals-file <path>` in `lsp.rocq-lsp.binary.arguments`.
+> **Tip:** You can also customize the output path via `ROCQ_LSP_GOALS_FILE` or `--goals-file <path>` in `lsp.rocq-lsp.binary.arguments`.
 
 To verify both the WASM extension and the proxy build and pass tests:
 

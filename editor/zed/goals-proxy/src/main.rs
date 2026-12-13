@@ -16,7 +16,49 @@ use std::thread;
 use std::time::Duration;
 
 const INTERNAL_ID_BASE: i64 = 1_000_000_000;
-const DEFAULT_GOALS_FILENAME: &str = ".rocq-goals.md";
+
+fn fnv1a_64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for &b in bytes {
+        hash ^= b as u64;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+fn zed_goals_cache_dir() -> PathBuf {
+    if let Ok(xdg) = env::var("XDG_CACHE_HOME") {
+        if !xdg.is_empty() {
+            return PathBuf::from(xdg).join("zed").join("rocq-goals");
+        }
+    }
+    if let Ok(home) = env::var("HOME") {
+        if !home.is_empty() {
+            return PathBuf::from(home)
+                .join(".cache")
+                .join("zed")
+                .join("rocq-goals");
+        }
+    }
+    env::temp_dir().join("zed-rocq-goals")
+}
+
+fn default_goals_path_for_workspace(workspace_root: &Path) -> PathBuf {
+    let canonical = fs::canonicalize(workspace_root).unwrap_or_else(|_| workspace_root.to_path_buf());
+    let key = canonical.to_string_lossy();
+    let hash = fnv1a_64(key.as_bytes());
+    let name = canonical
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map(|s| {
+            s.chars()
+                .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+                .collect::<String>()
+        })
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "workspace".to_string());
+    zed_goals_cache_dir().join(format!("{name}-{hash:08x}.md"))
+}
 
 fn run_watch(path: PathBuf) -> ! {
     let mut last_content: Option<String> = None;
@@ -118,7 +160,10 @@ impl ProxyState {
     fn new(goals_file_override: Option<PathBuf>, compact: bool) -> Self {
         let (goals_file, goals_file_locked) = match goals_file_override {
             Some(path) => (path, true),
-            None => (PathBuf::from(DEFAULT_GOALS_FILENAME), false),
+            None => {
+                let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+                (default_goals_path_for_workspace(&cwd), false)
+            }
         };
         Self {
             initialize_id: None,
@@ -137,7 +182,7 @@ impl ProxyState {
 
     fn set_workspace_root_if_unlocked(&mut self, root: PathBuf) {
         if !self.goals_file_locked {
-            self.goals_file = root.join(DEFAULT_GOALS_FILENAME);
+            self.goals_file = default_goals_path_for_workspace(&root);
         }
     }
 
@@ -463,11 +508,24 @@ fn resolve_server_command(configured: &str) -> String {
 fn main() {
     let raw_args: Vec<String> = env::args().collect();
     if matches!(raw_args.get(1).map(String::as_str), Some("watch" | "--watch")) {
-        let path = raw_args
-            .get(2)
-            .map(PathBuf::from)
-            .or_else(|| env::var("ROCQ_LSP_GOALS_FILE").ok().map(PathBuf::from))
-            .unwrap_or_else(|| PathBuf::from(DEFAULT_GOALS_FILENAME));
+        let path = match raw_args.get(2) {
+            Some(arg) => {
+                let p = PathBuf::from(arg);
+                if p.is_dir() {
+                    default_goals_path_for_workspace(&p)
+                } else {
+                    p
+                }
+            }
+            None => env::var("ROCQ_LSP_GOALS_FILE")
+                .ok()
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+                .unwrap_or_else(|| {
+                    let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+                    default_goals_path_for_workspace(&cwd)
+                }),
+        };
         run_watch(path);
     }
 
@@ -698,5 +756,16 @@ mod tests {
         assert!(md.contains("True"));
 
         let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[test]
+    fn default_goals_path_lives_in_zed_cache_outside_workspace() {
+        let ws = Path::new("/tmp/my-rocq-project");
+        let p1 = default_goals_path_for_workspace(ws);
+        let p2 = default_goals_path_for_workspace(ws);
+        assert_eq!(p1, p2);
+        assert!(!p1.starts_with(ws));
+        assert!(p1.to_string_lossy().contains("rocq-goals"));
+        assert!(p1.file_name().unwrap().to_string_lossy().starts_with("my-rocq-project-"));
     }
 }
