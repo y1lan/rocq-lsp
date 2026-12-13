@@ -1,0 +1,17 @@
+[package]
+name = "rocq-lsp-zed-proxy"
+version = "0.2.5"
+edition = "2021"
+publish = false
+authors = ["杨林 Yang Lin <yanglin@smail.nju.edu.cn>"]
+repository = "https://github.com/y1lan/rocq-lsp"
+license = "LGPL-2.1-or-later"
+description = "LSP proxy for rocq-lsp / coq-lsp that renders live proof goals to Markdown for Zed's split preview"
+
+[[bin]]
+name = "rocq-lsp-zed-proxy"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

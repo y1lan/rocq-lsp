@@ -1,3 +1,6 @@
+> [!NOTE]
+> The Zed editor plugin in this repository ([`./editor/zed`](./editor/zed)) is AI-generated to migrate `rocq-lsp` for Zed plugins.
+
 # Rocq LSP <img align="right" height="42" src="./etc/img/inria-logo.png"/>  <!-- omit in toc -->
 
 [![Github CI][ci-badge]][ci-link]
@@ -106,6 +109,7 @@ $ opam install coq-lsp && code --install-extension ejgallego.coq-lsp
   - [🏘️ Supported Rocq (and Coq) Versions](#️-supported-rocq-versions)
   - [🏓 Server](#-server)
   - [🫐 Visual Studio Code](#-visual-studio-code)
+  - [⚡ Zed](#-zed)
   - [🦄 Emacs](#-emacs)
   - [✅ Vim](#-vim)
   - [🩱 Neovim](#-neovim)
@@ -341,6 +345,10 @@ guide](./CONTRIBUTING.md)
 
 - Official Marketplace: https://marketplace.visualstudio.com/items?itemName=ejgallego.coq-lsp
 - Open VSX: https://open-vsx.org/extension/ejgallego/coq-lsp
+
+### ⚡ Zed
+
+- A Zed editor extension (with Tree-sitter syntax support and `coq-lsp` integration) is included in [`./editor/zed`](./editor/zed/README.md). Install it in Zed via **`zed: install dev extension`** and select the `editor/zed` directory.
 
 ### 🦄 Emacs
 

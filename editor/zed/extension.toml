@@ -1,0 +1,20 @@
+id = "rocq-lsp"
+name = "Rocq LSP"
+version = "0.2.5"
+schema_version = 1
+authors = ["杨林 Yang Lin <yanglin@smail.nju.edu.cn>"]
+description = "Rocq (formerly Coq) language support powered by rocq-lsp / coq-lsp."
+repository = "https://github.com/y1lan/rocq-lsp"
+
+[grammars.rocq]
+repository = "https://github.com/aruzdh/tree-sitter-rocq"
+rev = "cd77242808b07ca09eb035573a4670e832cf1b97"
+
+[language_servers.rocq-lsp]
+name = "Rocq LSP"
+languages = ["Rocq"]
+
+[language_servers.rocq-lsp.language_ids]
+"Rocq" = "rocq"
+"Markdown" = "markdown"
+"LaTeX" = "latex"

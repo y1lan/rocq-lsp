@@ -1,0 +1,16 @@
+[package]
+name = "zed_rocq_lsp"
+version = "0.2.5"
+edition = "2021"
+publish = false
+authors = ["杨林 Yang Lin <yanglin@smail.nju.edu.cn>"]
+repository = "https://github.com/y1lan/rocq-lsp"
+license = "LGPL-2.1-or-later"
+description = "Zed editor extension for Rocq (Coq) using rocq-lsp / coq-lsp"
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+zed_extension_api = "0.7.0"
